@@ -3,6 +3,10 @@
 작업 단위 하나 = 커밋 하나 = 파일 하나. 파일명 `YYYY-MM-DD-NN-<slug>.md`. 그날의 것을 위에 쌓는다.
 이 폴더는 2026-09-18 부터다 — 그 전 단위들의 기록은 `CLAUDE.md` "현재 상태"와 [CHANGELOG](../CHANGELOG.md)에 있다.
 
+## 2026-11-29
+
+- [(01) query-pages — 웹 검색어 페이지 3종(md 파일 열기·마크다운 문법 정리표·마크다운 표 만들기, ×ko/en → 14 URL) · 표 생성기(순수 로직 table.ts) · 정리표는 렌더러로 그려 보는 테스트 · HowTo/TechArticle ld+json · vitest 1042 · probe:web 79/79](2026-11-29-01-query-pages.md)
+
 ## 2026-11-17
 
 - [(01) web-analytics — 웹 에디션 CSP 에 Cloudflare Web Analytics 비콘 허용 + 개인정보 문구](2026-11-17-01-web-analytics.md)

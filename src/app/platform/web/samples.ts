@@ -1,6 +1,7 @@
 // 랜딩 견본 문서 — 열린 문서가 없을 때 그 랜딩이 무엇을 하는지 바로 보이게. 원격 이미지 없음(오프라인에서도 같은 모양).
 // 모듈 최상위 부작용 없음.
 import type { Lang, SampleId } from "./site/routes";
+import { cheatSheetMarkdown } from "./site/cheatsheet";
 
 interface Sample {
   name: string;
@@ -193,13 +194,77 @@ flowchart LR
 고치려면 툴바에서 리딩 모드를 끄세요 — 새로고침되지 않습니다.
 `;
 
-const SAMPLES: Record<SampleId, Record<Lang, Sample>> = {
+const TABLE_EN = `# Markdown tables
+
+Edit the table below — the preview redraws as you type. The generator under the page builds one for you.
+
+## Alignment
+
+| Item     | Qty | Price |
+| :------- | :-: | ----: |
+| Apples   |  3  |  1.20 |
+| Pears    | 12  | 14.40 |
+| **Total**| 15  | 15.60 |
+
+\`:---\` left · \`:---:\` center · \`---:\` right.
+
+## Inside cells
+
+| Syntax        | Works in a cell? |
+| ------------- | ---------------- |
+| **bold**, *italic*, \`code\` | yes |
+| [link](https://md.ondolworks.com) | yes |
+| a \\| b (escaped pipe) | yes |
+| line<br>break | with \`<br>\` |
+
+The source does not need to line up — this renders the same:
+
+| a | b |
+|---|---|
+| 1 | 2 |
+`;
+
+const TABLE_KO = `# 마크다운 표
+
+아래 표를 고쳐 보세요 — 입력하는 대로 미리보기가 다시 그려집니다. 페이지 아래 표 생성기가 표를 대신 만들어 줍니다.
+
+## 정렬
+
+| 품목     | 수량 |  가격 |
+| :------- | :--: | ----: |
+| 사과     |  3   | 1,200 |
+| 배       |  12  | 14,400 |
+| **합계** |  15  | 15,600 |
+
+\`:---\` 왼쪽 · \`:---:\` 가운데 · \`---:\` 오른쪽.
+
+## 칸 안에서
+
+| 문법          | 칸 안에서 |
+| ------------- | --------- |
+| **굵게**, *기울임*, \`코드\` | 됨 |
+| [링크](https://md.ondolworks.com) | 됨 |
+| 가 \\| 나 (이스케이프한 세로줄) | 됨 |
+| 줄<br>바꿈 | \`<br>\` 로 |
+
+원문의 열이 나란하지 않아도 똑같이 그려집니다:
+
+| 가 | 나 |
+|---|---|
+| 1 | 2 |
+`;
+
+/** 정리표 견본은 정리표 페이지와 같은 원본(site/cheatsheet.ts)에서 그때그때 만든다(모듈 최상위 계산 없음). */
+const SAMPLES: Record<Exclude<SampleId, "cheatsheet">, Record<Lang, Sample>> = {
   mermaid: { en: { name: "mermaid-sample.md", text: MERMAID_EN }, ko: { name: "mermaid-견본.md", text: MERMAID_KO } },
   readme: { en: { name: "README.md", text: README_EN }, ko: { name: "README.md", text: README_KO } },
   viewer: { en: { name: "welcome.md", text: VIEWER_EN }, ko: { name: "시작하기.md", text: VIEWER_KO } },
+  table: { en: { name: "tables.md", text: TABLE_EN }, ko: { name: "표-견본.md", text: TABLE_KO } },
 };
 
+const CHEAT_NAMES: Record<Lang, string> = { en: "markdown-cheat-sheet.md", ko: "마크다운-문법.md" };
+
 export function sampleDoc(id: SampleId, lang: Lang): Sample & { path: string } {
-  const s = SAMPLES[id][lang];
+  const s = id === "cheatsheet" ? { name: CHEAT_NAMES[lang], text: cheatSheetMarkdown(lang) } : SAMPLES[id][lang];
   return { ...s, path: `/web/sample-${id}-${lang}/${s.name}` };
 }

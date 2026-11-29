@@ -31,8 +31,8 @@ npm run probe:annot    # 표시 펜 — 진짜 앱 셸에서 골라 달고, 폭�
 node tools/perf-app.mjs  # 릴리스 exe 기동·메모리(릴리스 때 손으로 · 실사용 데이터 비켜 놓고 원복)
 # Rust 성능(5천 문서 색인·검색·브리지): cd src-tauri; cargo test --release --lib perf::perf_ -- --ignored --nocapture
 npm run dev:web        # 웹 에디션 개발 서버(http://localhost:1430 · @platform → app/platform/web)
-npm run build:web      # 웹 에디션 빌드 → src/web-dist/ (페이지 8장·루트·404·_headers(CSP)·_redirects·sitemap·robots·manifest·sw.js · WEB_BASE 기본 "/" · SITE_URL 기본 https://md.ondolworks.com)
-npm run probe:web      # 웹 빌드 + _headers CSP 그대로 Edge 헤드리스 67항목 — W1 + 첫 화면/설명·랜딩·hreflang·?url=(픽스처 서버)·공유 링크·언어 전환 보존·SW 오프라인 (`-- --shots <폴더>`)
+npm run build:web      # 웹 에디션 빌드 → src/web-dist/ (페이지 14장 = 랜딩 7 × ko/en · 루트·404·_headers(CSP)·_redirects·sitemap·robots·manifest·sw.js · WEB_BASE 기본 "/" · SITE_URL 기본 https://md.ondolworks.com)
+npm run probe:web      # 웹 빌드 + _headers CSP 그대로 Edge 헤드리스 79항목 — W1 + 첫 화면/설명·랜딩·hreflang·검색어 페이지(정리표·표 생성기·md 열기)·?url=(픽스처 서버)·공유 링크·언어 전환 보존·SW 오프라인 (`-- --shots <폴더>`)
 npm run tauri dev      # 데스크톱 실행 (Rust 필요)
 npm run tauri build    # 빌드 → src/src-tauri/target/release/bundle/
 ```
@@ -58,6 +58,7 @@ npm run tauri build    # 빌드 → src/src-tauri/target/release/bundle/
 - **소개 영상**: `video/`(Remotion, **gitignore 대상 = 로컬 전용** — Atlas·Clowder 영상과 같은 방침). 스토리보드·카피·촬영 재현 절차는 커밋되는 [docs/video/copy.md](docs/video/copy.md)에 있다. 촬영 전 `video/capture/userdata.ps1`로 실사용 DB·WebView2 프로필을 반드시 비켜 놓는다(전역 검색이 머신 전체 인덱스를 조회한다).
 
 ## 현재 상태 (2026-11-15 기준)
+- **[웹 에디션] 검색어 페이지 3종(×ko/en)**(`develop-query-pages` · 데브로그 11-29 (01)) — `/open-md-file/`(md 파일 열기·윈도우) · `/markdown-cheat-sheet/`(문법 정리표 — 항목마다 렌더러로 그려 보는 테스트) · `/markdown-table/`(표 생성기 · 순수 로직 `platform/web/table.ts` · 화면 `tableBuilder.ts`). 검색어 하나 = 페이지 하나. 둘째 JSON-LD(HowTo·TechArticle). 데스크톱 산출물 main 과 바이트 동일.
 - **[웹 에디션] 운영 중 — https://md.ondolworks.com**(2026-11-16 · Cloudflare Pages Git 자동 배포 · W1·W2 main 머지 `ed2ff41`). 아래 W2·W1 줄은 당시 기록.
 - **[웹 에디션 W2] 배포 설정·랜딩·URL 열기·공유 링크·PWA**(`develop-web-w2` · 데브로그 11-15 (04)). 주소 `https://md.ondolworks.com` · `/<en|ko>/<랜딩>/` 8장(첫 화면 = 앱, 아래 = 보이는 설명 본문) · 언어 전환 = 다른 URL 로 이동 + 열린 탭 IndexedDB 보관·복원 · `?url=`(GitHub blob→raw · 상대 이미지) · `#n=…&md=` 공유(deflate-raw · 32,000자) · sw.js 오프라인 · manifest file_handlers. vitest 919 → **964** · `probe:web` **67/67** · 데스크톱 산출물 main 과 **76/76 바이트 동일**.
 - **[웹 에디션 W1] 같은 저장소 웹 빌드 타깃 — 검토 대기**(`develop-web-edition` · [docs/TASKS.md](docs/TASKS.md) · 데브로그 11-15 (02)). `@platform` 인터페이스 + 구현 둘 · 웹 = File System Access(폴백 `<input>`+다운로드) · 설정 localStorage · 최근 IndexedDB(핸들) · 테마 번들 · 웹 사이드바(`shell/WebSidebar.tsx`: 목차·최근·사용법·300×250 안내 자리·앱 링크). vitest 876 → **919** · `probe:web` 28/28 · **데스크톱 빌드 산출물 main 과 바이트 동일**(11-15 (03) — 웹 전용 코드를 `__WEB__` 상수 접기로 분리). W2(랜딩·URL 열기·PWA·Cloudflare Pages 배포)는 TASKS 메모.

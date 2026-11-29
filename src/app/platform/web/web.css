@@ -430,6 +430,138 @@
   font-size: 12.5px;
   color: var(--muted, #777);
 }
+/* 검색어 페이지 본문(md 열기·문법 정리표·표 만들기) */
+.web-intro .wi-steps li {
+  margin: 8px 0;
+}
+.web-intro .wi-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.web-intro table {
+  border-collapse: collapse;
+  margin: 0 0 16px;
+}
+.web-intro .wi-cheat {
+  width: 100%;
+  font-size: 14px;
+}
+.web-intro .wi-cheat th,
+.web-intro .wi-cheat td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border, #ddd);
+  text-align: start;
+  vertical-align: top;
+}
+.web-intro .wi-cheat thead th {
+  font-size: 12.5px;
+  color: var(--muted, #777);
+}
+.web-intro .wi-cheat tbody th {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.web-intro .wi-cheat td:last-child {
+  color: var(--muted, #555);
+}
+.web-intro h3 + .wi-scroll {
+  margin-top: 6px;
+}
+.web-intro .wi-table {
+  padding: 4px 20px 12px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: var(--r-md, 8px);
+  background: var(--surface, transparent);
+}
+.web-intro .wi-table h2 {
+  margin-top: 16px;
+}
+.web-intro .mdt-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 10px;
+}
+.web-intro .mdt-num input {
+  width: 4.5em;
+  margin-inline-start: 6px;
+}
+.web-intro .mdt-table td,
+.web-intro .mdt-table th {
+  padding: 2px;
+}
+.web-intro .mdt-table input,
+.web-intro .mdt-table select,
+.web-intro .mdt-num input,
+.web-intro .mdt-paste textarea,
+.web-intro .mdt-out {
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--bg, #fff);
+  border: 1px solid var(--border, #ccc);
+  border-radius: var(--r-sm, 6px);
+  padding: 4px 6px;
+}
+.web-intro .mdt-table input {
+  width: 9em;
+}
+.web-intro .mdt-table select {
+  width: 100%;
+  font-size: 12.5px;
+}
+.web-intro .mdt-head input {
+  font-weight: 600;
+}
+.web-intro .mdt-paste {
+  margin: 4px 0 12px;
+}
+.web-intro .mdt-paste summary {
+  cursor: pointer;
+}
+.web-intro .mdt-paste textarea,
+.web-intro .mdt-out {
+  display: block;
+  width: 100%;
+  resize: vertical;
+}
+.web-intro .mdt-out {
+  font: 13px/1.5 "Cascadia Code", "Cascadia Mono", Consolas, "JetBrains Mono", "SF Mono", Menlo, monospace;
+  white-space: pre;
+  overflow-x: auto;
+}
+.web-intro .mdt-label {
+  display: block;
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+.web-intro .mdt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.web-intro .mdt-btn {
+  font: inherit;
+  font-size: 14px;
+  padding: 5px 12px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: var(--r-sm, 6px);
+  background: var(--surface, #f6f8fa);
+  color: inherit;
+  cursor: pointer;
+}
+.web-intro .mdt-btn.primary {
+  background: var(--accent, #2563eb);
+  border-color: var(--accent, #2563eb);
+  color: #fff;
+}
+.web-intro .mdt-status {
+  font-size: 13px;
+  color: var(--muted, #777);
+}
 /* 폰 폭 — 툴바·상태바가 화면보다 넓어지지 않게 여백을 줄이고 넘치는 상태바 칸은 자른다. */
 @media (max-width: 480px) {
   .app.edition-web .titlebar {

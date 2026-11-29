@@ -4,6 +4,9 @@ import { COPY } from "./copy";
 import {
   allPagePaths,
   buildCsp,
+  cheatSheetHtml,
+  GUIDE_PUBLISHED,
+  guideLd,
   headersFile,
   introHtml,
   langRedirectJs,
@@ -17,8 +20,12 @@ import {
   robotsTxt,
   serviceWorkerJs,
   sitemapXml,
+  tableBuilderHtml,
   versionOf,
 } from "./pages";
+import { CHEAT_SHEET } from "./cheatsheet";
+import { createMarkdown } from "../../../lib/markdown";
+import { sampleDoc } from "../samples";
 import { LANGS, ROUTES, counterpartPath, normBase, parseRoutePath, routeFile, routePath } from "./routes";
 
 const SITE = "https://md.ondolworks.com";
@@ -150,12 +157,16 @@ describe("페이지 생성", () => {
 });
 
 describe("배포 파일", () => {
-  it("sitemap — 8 URL, 각자 hreflang 대안", () => {
+  it("sitemap — 14 URL(7 랜딩 × 2 언어), 모든 페이지가 들어 있고 각자 hreflang 대안", () => {
     const xml = sitemapXml(SITE);
+    expect(ROUTES).toHaveLength(7);
     expect(xml.match(/<loc>/g)).toHaveLength(ROUTES.length * LANGS.length);
     expect(xml).toContain(`<loc>${SITE}/ko/readme-preview/</loc>`);
-    expect(xml.match(/hreflang="x-default"/g)).toHaveLength(8);
-    expect(allPagePaths()).toHaveLength(8);
+    expect(xml.match(/hreflang="x-default"/g)).toHaveLength(14);
+    expect(allPagePaths()).toHaveLength(14);
+    for (const pg of allPagePaths()) expect(xml, pg.path).toContain(`<loc>${SITE}${pg.path}</loc>`);
+    for (const slug of ["open-md-file", "markdown-cheat-sheet", "markdown-table"])
+      for (const l of LANGS) expect(xml).toContain(`<loc>${SITE}/${l}/${slug}/</loc>`);
   });
 
   it("robots — sitemap 절대 주소", () => {
@@ -229,5 +240,131 @@ describe("배포 파일", () => {
     expect(() => new Function(sw)).not.toThrow();
     expect(versionOf(["a"])).not.toBe(versionOf(["b"]));
     expect(versionOf(["a"])).toMatch(/^[0-9a-f]{8}$/);
+  });
+});
+
+describe("전 페이지 메타데이터 — 생성된 HTML 기준", () => {
+  const pages = allPagePaths().map((pg) => ({ ...pg, html: renderPage(TEMPLATE, { id: pg.id, lang: pg.lang, siteUrl: SITE }) }));
+  const grab = (html: string, re: RegExp) => re.exec(html)?.[1];
+  const lds = (html: string) => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+
+  it("title·description·canonical·h1 이 14장 모두 고유 · canonical = 자기 주소", () => {
+    for (const re of [/<title>(.*?)<\/title>/, /name="description" content="(.*?)"/, /rel="canonical" href="(.*?)"/, /<h1>(.*?)<\/h1>/]) {
+      const vals = pages.map((pg) => grab(pg.html, re));
+      expect(vals.every(Boolean), String(re)).toBe(true);
+      expect(new Set(vals).size, String(re)).toBe(pages.length);
+    }
+    for (const pg of pages) expect(grab(pg.html, /rel="canonical" href="(.*?)"/)).toBe(`${SITE}${pg.path}`);
+  });
+
+  it("og:url = canonical · title 은 60자 안팎(검색 결과에서 안 잘리게, 75자 이하)", () => {
+    for (const pg of pages) {
+      expect(grab(pg.html, /property="og:url" content="(.*?)"/)).toBe(`${SITE}${pg.path}`);
+      expect(grab(pg.html, /<title>(.*?)<\/title>/)!.length).toBeLessThanOrEqual(75);
+    }
+  });
+
+  it("JSON-LD — 모든 블록이 파싱되고 WebApplication 필수 필드 · url = canonical", () => {
+    for (const pg of pages) {
+      const blocks = lds(pg.html);
+      expect(blocks.length).toBeGreaterThanOrEqual(1);
+      const app = blocks[0];
+      expect(app).toMatchObject({ "@context": "https://schema.org", "@type": "WebApplication", name: "README.md", url: `${SITE}${pg.path}`, inLanguage: pg.lang });
+      expect(app.offers).toMatchObject({ "@type": "Offer", price: "0" });
+      expect(typeof app.applicationCategory).toBe("string");
+      for (const b of blocks) expect(b["@context"]).toBe("https://schema.org");
+    }
+  });
+
+  it("JSON-LD — 검색어 페이지만 둘째 블록(HowTo·TechArticle), 단계 = 본문 목록", () => {
+    const by = (id: string, lang: string) => lds(pages.find((pg) => pg.id === id && pg.lang === lang)!.html);
+    for (const l of LANGS) {
+      for (const id of ["app", "markdown-viewer", "mermaid-preview", "readme-preview"]) expect(by(id, l)).toHaveLength(1);
+      const open = by("open-md-file", l)[1];
+      expect(open["@type"]).toBe("HowTo");
+      expect(open.step.map((st: { name: string }) => st.name)).toEqual(COPY[l].guide.openSteps.map((st) => st.name));
+      expect(open.step.every((st: { "@type": string; text: string; position: number }, i: number) => st["@type"] === "HowToStep" && st.text && st.position === i + 1)).toBe(true);
+      const table = by("markdown-table", l)[1];
+      expect(table["@type"]).toBe("HowTo");
+      expect(table.step).toHaveLength(COPY[l].guide.tableSteps.length);
+      const art = by("markdown-cheat-sheet", l)[1];
+      expect(art).toMatchObject({ "@type": "TechArticle", headline: COPY[l].routes["markdown-cheat-sheet"].h1, datePublished: GUIDE_PUBLISHED, inLanguage: l });
+      expect(art.image).toMatch(/^https:\/\/.*\.png$/);
+      expect(art.author.name).toBeTruthy();
+      expect(art.publisher["@type"]).toBe("Organization");
+    }
+    expect(guideLd(SITE, "/", "app", "en")).toBeNull();
+  });
+
+  it("형제 페이지 링크 — 모든 페이지가 나머지 6장을 같은 언어로 가리킨다 · 다른 언어 짝", () => {
+    for (const pg of pages) {
+      for (const r of ROUTES) {
+        const href = `href="${routePath(r.id, pg.lang)}"`;
+        if (r.id === pg.id) continue;
+        expect(pg.html, `${pg.path} → ${r.id}`).toContain(href);
+      }
+      const other = LANGS.find((l) => l !== pg.lang)!;
+      expect(pg.html).toContain(`href="${routePath(pg.id, other)}" hreflang="${other}"`);
+    }
+  });
+
+  it("인라인 실행 스크립트·hidden 없음(CSP · 보이는 본문)", () => {
+    for (const pg of pages) {
+      expect(pg.html).not.toMatch(/<script>(?!<)/);
+      expect(pg.html).not.toMatch(/<script(?![^>]*(type="application\/ld\+json"|src=))[^>]*>/);
+      expect(pg.html).not.toMatch(/\shidden[\s>]/);
+      expect(pg.html).not.toMatch(/\son[a-z]+="/); // 인라인 이벤트 처리기 없음
+    }
+  });
+});
+
+describe("검색어 페이지 본문", () => {
+  it("md 파일 열기 — 방법 목록 + Store(네이티브) 링크 · 공통 문법 절은 남는다", () => {
+    for (const l of LANGS) {
+      const intro = introHtml("open-md-file", l);
+      expect(intro).toContain('id="how-to-open"');
+      expect(intro.match(/apps\.microsoft\.com\/detail\/9N9QMXQPND3H/g)!.length).toBeGreaterThanOrEqual(2);
+      for (const st of COPY[l].guide.openSteps) expect(intro).toContain(st.name);
+      expect(intro).toContain(COPY[l].syntaxTitle);
+    }
+  });
+
+  it("문법 정리표 — 항목마다 한 줄, 원문은 이스케이프 · 공통 문법 절은 빠진다", () => {
+    for (const l of LANGS) {
+      const html = cheatSheetHtml(l);
+      expect(html.match(/<tr><th scope="row">/g)).toHaveLength(CHEAT_SHEET[l].length);
+      expect(html).toContain("A --&gt; B --&gt; C");
+      expect(html.match(/<h3>/g)).toHaveLength(3);
+      expect(introHtml("markdown-cheat-sheet", l)).not.toContain(`<h2>${COPY[l].syntaxTitle}</h2>`);
+    }
+  });
+
+  it("표 만들기 — 생성기 자리(ids) · 첫 표 마크다운이 정적으로 · 문구 JSON 은 속성 안에서 파싱된다", () => {
+    for (const l of LANGS) {
+      const html = tableBuilderHtml(l);
+      for (const id of ["table-builder", "mdt-cols", "mdt-rows", "mdt-grid", "mdt-paste", "mdt-import", "mdt-out", "mdt-copy", "mdt-open", "mdt-status", "table-syntax"])
+        expect(html, id).toContain(`id="${id}"`);
+      const attr = /data-i18n="([^"]*)"/.exec(html)![1].replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+      const t = JSON.parse(attr);
+      expect(t.alignNames.center).toBe(COPY[l].guide.tableAlignNames.center);
+      const out = /<textarea id="mdt-out"[^>]*>([\s\S]*?)<\/textarea>/.exec(html)![1];
+      expect(out.split("\n")[1]).toMatch(/^\| :-+ \| :-+: \| -+: \|$/);
+      expect(introHtml("markdown-table", l)).not.toContain(`<h2>${COPY[l].syntaxTitle}</h2>`);
+    }
+  });
+
+  it("견본 문서 — 정리표·표 랜딩은 그려 보면 표가 나온다", () => {
+    const md = createMarkdown();
+    for (const l of LANGS) {
+      const t = sampleDoc("table", l);
+      expect(t.path).toMatch(/^\/web\/sample-table-/);
+      const html = md.render(t.text);
+      expect(html.match(/<table[\s>]/g)!.length).toBeGreaterThanOrEqual(3);
+      expect(html).toMatch(/\| /); // 이스케이프한 세로줄은 칸 안의 글자
+      expect(html).toContain('style="text-align:right"');
+      const c = sampleDoc("cheatsheet", l);
+      expect(c.text).toContain(COPY[l].routes["markdown-cheat-sheet"].h1);
+      expect(md.render(c.text)).toContain("<table");
+    }
   });
 });

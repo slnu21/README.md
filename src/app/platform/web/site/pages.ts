@@ -4,7 +4,9 @@
 //   <lang>/<slug>/index.html  앱 + 그 아래 보이는 설명 본문 · hreflang/canonical · manifest
 //   index.html                루트 = 언어 고르기(lang-redirect.js 가 자동 이동, 스크립트 없으면 링크)
 //   404.html · _headers · _redirects · sitemap.xml · robots.txt · manifest-<lang>.webmanifest · sw.js
-import { BRAND_NAME, BRAND_URL, AUTHOR, COPY, SITE_NAME, type LangCopy } from "./copy";
+import { BRAND_NAME, BRAND_URL, AUTHOR, COPY, SITE_NAME, type GuideStep, type LangCopy } from "./copy";
+import { CHEAT_GROUPS, CHEAT_SHEET } from "./cheatsheet";
+import { sampleTableModel, TABLE_LIMITS, toMarkdownTable } from "../table";
 import { DEFAULT_LANG, LANG_PREF_KEY, LANGS, ROUTES, normBase, routeById, routePath, type Lang, type RouteId } from "./routes";
 
 export const SITE_URL_DEFAULT = "https://md.ondolworks.com";
@@ -176,6 +178,67 @@ function iconLinks(base: string, lang: Lang | null): string[] {
 
 const para = (s: string) => `<p>${esc(s)}</p>`;
 
+const stepList = (steps: GuideStep[]) =>
+  `<ol class="wi-steps">${steps.map((st) => `<li><strong>${esc(st.name)}</strong> — ${esc(st.text)}</li>`).join("")}</ol>`;
+
+/** md 파일 열기 — 방법(= HowTo 단계) · 다른 프로그램 · Store(네이티브). */
+function openMdHtml(c: LangCopy): string {
+  const g = c.guide;
+  return [
+    `<section id="how-to-open"><h2>${esc(g.openTitle)}</h2>${stepList(g.openSteps)}<p><a class="wi-cta" href="${STORE_URL}" rel="noopener">${esc(g.openStoreCta)}</a></p></section>`,
+    `<section><h2>${esc(g.openOtherTitle)}</h2>${g.openOther.map(para).join("")}</section>`,
+  ].join("\n");
+}
+
+/** 문법 정리표 — 묶음마다 표(쓰는 법 | 설명). 항목은 site/cheatsheet.ts(견본 문서와 같은 원본). */
+export function cheatSheetHtml(lang: Lang): string {
+  const c = COPY[lang];
+  const g = c.guide;
+  const groups = (["basic", "gfm", "extra"] as const).map((grp) => {
+    const rows = CHEAT_SHEET[lang]
+      .filter((x) => x.group === grp)
+      .map((x) => `<tr><th scope="row">${esc(x.name)}</th><td><pre><code>${esc(x.md)}</code></pre></td><td>${esc(x.note)}</td></tr>`)
+      .join("");
+    return `<h3>${esc(CHEAT_GROUPS[lang][grp])}</h3><div class="wi-scroll"><table class="wi-cheat"><thead><tr><th scope="col"></th><th scope="col">${esc(g.cheatColSyntax)}</th><th scope="col">${esc(g.cheatColNote)}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  });
+  return `<section id="cheat-sheet"><h2>${esc(g.cheatTitle)}</h2><p>${esc(g.cheatLead)}</p>${groups.join("")}</section>`;
+}
+
+/** 표 만들기 — 생성기 자리(칸은 platform/web/tableBuilder.ts 가 채운다) + 손으로 쓰는 법(= HowTo 단계) + 팁.
+ *  스크립트가 없어도 첫 표의 마크다운은 정적으로 보인다. 화면 문구는 data-i18n(JSON)으로 넘긴다 — 인라인 스크립트 금지(CSP). */
+export function tableBuilderHtml(lang: Lang): string {
+  const g = COPY[lang].guide;
+  const i18n = { align: g.tableAlign, alignNames: g.tableAlignNames, headerRow: g.tableHeaderRow, copied: g.tableCopied, cols: g.tableCols, rows: g.tableRows };
+  const model = sampleTableModel(lang);
+  const num = (id: string, label: string, value: number, max: number) =>
+    `<label class="mdt-num">${esc(label)} <input type="number" id="${id}" min="1" max="${max}" value="${value}" inputmode="numeric" /></label>`;
+  return [
+    `<section id="table-builder" class="wi-table" data-i18n="${esc(JSON.stringify(i18n))}">`,
+    `<h2>${esc(g.tableBuilderTitle)}</h2><p>${esc(g.tableBuilderLead)}</p>`,
+    `<div class="mdt-size">${num("mdt-cols", g.tableCols, model.header.length, TABLE_LIMITS.maxCols)}${num("mdt-rows", g.tableRows, model.rows.length, TABLE_LIMITS.maxRows)}</div>`,
+    `<div class="mdt-grid wi-scroll" id="mdt-grid"></div>`,
+    `<details class="mdt-paste"><summary>${esc(g.tablePaste)}</summary><p>${esc(g.tablePasteHint)}</p><textarea id="mdt-paste" rows="4" spellcheck="false" aria-label="${esc(g.tablePaste)}"></textarea><p><button type="button" class="mdt-btn" id="mdt-import">${esc(g.tableImport)}</button></p></details>`,
+    `<label class="mdt-label" for="mdt-out">${esc(g.tableOutput)}</label>`,
+    `<textarea id="mdt-out" class="mdt-out" rows="6" readonly spellcheck="false">${esc(toMarkdownTable(model))}</textarea>`,
+    `<div class="mdt-actions"><button type="button" class="mdt-btn primary" id="mdt-copy">${esc(g.tableCopy)}</button><button type="button" class="mdt-btn" id="mdt-open">${esc(g.tableOpen)}</button><span id="mdt-status" class="mdt-status" role="status" aria-live="polite"></span></div>`,
+    `<noscript><p>${esc(g.tableNoScript)}</p></noscript>`,
+    `</section>`,
+    `<section id="table-syntax"><h2>${esc(g.tableHowTitle)}</h2>${stepList(g.tableSteps)}<pre><code>${esc(toMarkdownTable(model))}</code></pre></section>`,
+    `<section><h2>${esc(g.tableTipsTitle)}</h2><ul>${g.tableTips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`,
+  ].join("\n");
+}
+
+/** 페이지 고유 본문(lead 다음) — 검색어 페이지만 있다. */
+function guideHtml(id: RouteId, lang: Lang): string {
+  if (id === "open-md-file") return openMdHtml(COPY[lang]);
+  if (id === "markdown-cheat-sheet") return cheatSheetHtml(lang);
+  if (id === "markdown-table") return tableBuilderHtml(lang);
+  return "";
+}
+
+/** 공통 '지원하는 마크다운' 절을 뺄 페이지 — 정리표·표 페이지는 그 내용이 본문이다(같은 예시가 두 번 나오지 않게). */
+const NO_SYNTAX_SECTION: readonly RouteId[] = ["markdown-cheat-sheet", "markdown-table"];
+
 /** 앱 아래의 설명 본문 — 보이는 정적 DOM(검색엔진·게시자 콘텐츠). 첫 화면에는 앱만 있고, 이것은 스크롤하면 나온다. */
 export function introHtml(id: RouteId, lang: Lang, base = "/"): string {
   const c: LangCopy = COPY[lang];
@@ -193,8 +256,9 @@ export function introHtml(id: RouteId, lang: Lang, base = "/"): string {
     `<article id="about" class="wi-body">`,
     `<header class="wi-head"><p class="wi-kicker">${esc(SITE_NAME)} · ${esc(BRAND_NAME)}</p><h1>${esc(r.h1)}</h1><p class="wi-desc">${esc(r.description)}</p></header>`,
     `<section class="wi-lead">${r.lead.map(para).join("")}</section>`,
+    ...[guideHtml(id, lang)].filter(Boolean),
     `<section><h2>${esc(c.howTitle)}</h2><ol>${c.how.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></section>`,
-    `<section><h2>${esc(c.syntaxTitle)}</h2><p>${esc(c.syntaxLead)}</p><div class="wi-syntax">${syntax}</div></section>`,
+    ...(NO_SYNTAX_SECTION.includes(id) ? [] : [`<section><h2>${esc(c.syntaxTitle)}</h2><p>${esc(c.syntaxLead)}</p><div class="wi-syntax">${syntax}</div></section>`]),
     `<section><h2>${esc(c.shareTitle)}</h2>${c.share.map(para).join("")}</section>`,
     `<section><h2>${esc(c.privacyTitle)}</h2>${c.privacy.map(para).join("")}</section>`,
     `<section class="wi-desktop"><h2>${esc(c.desktopTitle)}</h2>${c.desktop.map(para).join("")}<p><a class="wi-cta" href="${STORE_URL}" rel="noopener">${esc(c.desktopCta)}</a></p></section>`,
@@ -206,6 +270,44 @@ export function introHtml(id: RouteId, lang: Lang, base = "/"): string {
     `<footer class="wi-foot"><p>${esc(c.footer)} · <a class="wi-brand" href="${BRAND_URL}">${esc(BRAND_NAME)}</a> · © 2026 ${esc(AUTHOR)}</p></footer>`,
     `</div>`,
   ].join("\n");
+}
+
+const ldBlock = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
+/** 검색어 페이지의 둘째 구조화 데이터 — 방법 페이지는 HowTo(단계 = 본문의 그 목록), 정리표는 TechArticle.
+ *  날짜는 페이지를 처음 낸 날로 고정한다(빌드할 때마다 바뀌면 거짓 갱신 신호다). */
+export const GUIDE_PUBLISHED = "2026-11-29";
+export function guideLd(siteUrl: string, base: string, id: RouteId, lang: Lang): object | null {
+  const c = COPY[lang];
+  const r = c.routes[id];
+  const url = absUrl(siteUrl, routePath(id, lang, base));
+  const howTo = (name: string, steps: GuideStep[], anchor: string) => ({
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name,
+    description: r.description,
+    inLanguage: lang,
+    url,
+    step: steps.map((st, i) => ({ "@type": "HowToStep", position: i + 1, name: st.name, text: st.text, url: `${url}#${anchor}` })),
+  });
+  if (id === "open-md-file") return howTo(r.h1, c.guide.openSteps, "how-to-open");
+  if (id === "markdown-table") return howTo(c.guide.tableHowTitle, c.guide.tableSteps, "table-syntax");
+  if (id === "markdown-cheat-sheet")
+    return {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: r.h1,
+      description: r.description,
+      inLanguage: lang,
+      url,
+      mainEntityOfPage: url,
+      image: absUrl(siteUrl, `${normBase(base)}${ICONS.png512}`),
+      datePublished: GUIDE_PUBLISHED,
+      dateModified: GUIDE_PUBLISHED,
+      author: { "@type": "Person", name: AUTHOR },
+      publisher: { "@type": "Organization", name: BRAND_NAME, url: BRAND_URL },
+    };
+  return null;
 }
 
 function jsonLd(siteUrl: string, base: string, id: RouteId, lang: Lang): string {
@@ -225,7 +327,8 @@ function jsonLd(siteUrl: string, base: string, id: RouteId, lang: Lang): string 
     author: { "@type": "Person", name: AUTHOR },
     publisher: { "@type": "Organization", name: BRAND_NAME, url: BRAND_URL },
   };
-  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+  const extra = guideLd(siteUrl, base, id, lang);
+  return [ldBlock(data), ...(extra ? [ldBlock(extra)] : [])].join("\n    ");
 }
 
 export interface PageOptions {
