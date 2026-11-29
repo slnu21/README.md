@@ -19,6 +19,7 @@ import { STASH_FLAG, buildStash, saveStash } from "../platform/web/stash";
 import { RemoteError, fetchText, nameOfWebPath, normalizeSourceUrl, urlToWebPath } from "../platform/web/remote";
 import { ShareError, decodeShare, encodeShare, isShareHash, sharePath } from "../platform/web/share";
 import { sampleDoc } from "../platform/web/samples";
+import { attachTableBuilder } from "../platform/web/tableBuilder";
 
 export interface WebActions {
   openUrl: () => void;
@@ -256,6 +257,20 @@ export function useWebEdition(): [boolean, () => void, WebActions] {
       window.removeEventListener("hashchange", onHash);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 표 만들기 페이지 — 설명 본문의 생성기를 붙인다. [편집기에서 열기] = 새 탭으로 열고 앱(첫 화면)으로 올라간다.
+  useEffect(() => {
+    const page = currentPage();
+    if (page.route.id !== "markdown-table") return;
+    let n = 0;
+    return attachTableBuilder(document, page.lang, (text) => {
+      const name = page.lang === "ko" ? "표.md" : "table.md";
+      const path = `/web/table-${Date.now().toString(36)}-${++n}/${name}`;
+      impl.put?.(path, name, text);
+      useAppStore.getState().openFile(path, text);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }, []);
 
   const overlay = (
     <>

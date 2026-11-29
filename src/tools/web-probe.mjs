@@ -10,6 +10,8 @@
 //       공유 링크 왕복·길이 초과 안내 · 편집 중 언어 전환(다른 URL 로 이동 + 미저장 보존) · 편집·열기·보기 전환은 새로고침 없음 ·
 //       서비스 워커 오프라인(서버를 끈 뒤 새 탭)
 //
+//   검색어 페이지: 정리표 견본 · 표 생성기(칸·열 수·정렬·붙여넣기·편집기에서 열기) · md 열기 본문 · 폰 폭
+//
 // 실행: cd src; npm run probe:web
 //       npm run probe:web -- --shot out.png   ← 문서를 연 화면 한 장
 //       npm run probe:web -- --shots <폴더>   ← 라이트·다크·랜딩·랜딩 전체·모바일 390 스크린샷
@@ -182,7 +184,7 @@ async function main() {
     );
     check("_redirects — 언어 없는 랜딩 → /en/", file("_redirects").includes("/mermaid-preview/  /en/mermaid-preview/  301"));
     check("404.html(noindex)·robots.txt(sitemap)", file("404.html").includes("noindex") && file("robots.txt").includes(`Sitemap: ${SITE}/sitemap.xml`));
-    check("sitemap.xml — 8 URL", (file("sitemap.xml").match(/<loc>/g) ?? []).length === 8);
+    check("sitemap.xml — 14 URL", (file("sitemap.xml").match(/<loc>/g) ?? []).length === 14);
     const mf = (() => {
       try {
         return JSON.parse(file("manifest-ko.webmanifest"));
@@ -201,8 +203,9 @@ async function main() {
     })();
     check("sw.js — 페이지·앱 자산 미리 받기 목록", pre.includes("/en/") && pre.includes("/ko/mermaid-preview/") && pre.some((p) => /^\/assets\/index-.*\.js$/.test(p)), `${pre.length}개`);
 
-    // 랜딩 문구 — title·h1·description 이 8장 모두 다르다(같은 앱, 다른 소개)
-    const pages = ["en", "ko"].flatMap((l) => ["", "markdown-viewer/", "mermaid-preview/", "readme-preview/"].map((s) => `${l}/${s}`));
+    // 랜딩 문구 — title·h1·description 이 14장 모두 다르다(같은 앱, 다른 소개)
+    const SLUGS = ["", "markdown-viewer/", "mermaid-preview/", "readme-preview/", "open-md-file/", "markdown-cheat-sheet/", "markdown-table/"];
+    const pages = ["en", "ko"].flatMap((l) => SLUGS.map((s) => `${l}/${s}`));
     const meta = pages.map((p) => {
       const h = file(`${p}index.html`);
       return {
@@ -214,8 +217,19 @@ async function main() {
       };
     });
     const uniq = (k) => new Set(meta.map((m) => m[k])).size === meta.length && meta.every((m) => m[k]);
-    check("랜딩 8장 — title·h1·description 이 모두 다르다", uniq("title") && uniq("h1") && uniq("desc"));
-    check("랜딩 8장 — self-canonical", meta.every((m) => m.canon === `${SITE}/${m.p}`));
+    check("랜딩 14장 — title·h1·description 이 모두 다르다", uniq("title") && uniq("h1") && uniq("desc"));
+    check("랜딩 14장 — self-canonical", meta.every((m) => m.canon === `${SITE}/${m.p}`));
+    check(
+      "랜딩 14장 — JSON-LD 가 모두 파싱된다",
+      pages.every((p) => {
+        const blocks = [...file(`${p}index.html`).matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)];
+        try {
+          return blocks.length > 0 && blocks.every((m) => JSON.parse(m[1])["@context"] === "https://schema.org");
+        } catch {
+          return false;
+        }
+      }),
+    );
 
     // ── 서버: 미리보기(+ _headers 보안 헤더, CSP 에 픽스처 출처만 더함) · 픽스처(다른 출처) ──
     const fixOrigin = `http://127.0.0.1:${FIX_PORT}`;
@@ -462,6 +476,38 @@ async function main() {
       check("모바일 390 — 앱이 첫 화면을 채우고 가로 넘침이 없다", await until(m.evaluate, `!!document.querySelector('.pane-a .preview-frame')?.contentDocument?.querySelector('svg[aria-roledescription]') && document.querySelector('.app').getBoundingClientRect().height === innerHeight && document.documentElement.scrollWidth <= 390`, 25_000), await m.evaluate("JSON.stringify({h: document.querySelector('.app').getBoundingClientRect().height, ih: innerHeight, sw: document.documentElement.scrollWidth, svg: !!document.querySelector('.pane-a .preview-frame')?.contentDocument?.querySelector('svg[aria-roledescription]'), tabs: [...document.querySelectorAll('.tab .tname')].map(e=>e.textContent)})"));
       await shot(m, "mobile-390.png");
       await closePage(m);
+
+      // 검색어 페이지 — 정리표 견본이 편집 모드로 · 표 생성기(칸 입력 → 마크다운 → 편집기에서 열기) · 폰 폭 넘침 없음
+      const c1 = await openPage(`${base}/ko/markdown-cheat-sheet/`, { fresh: true });
+      check("정리표 랜딩 — 견본이 편집 모드로 열리고 표·수식이 그려진다", await until(c1.evaluate, `[...document.querySelectorAll('.tab .tname')].some(e => e.textContent === '마크다운-문법.md') && !document.querySelector('.split.reader') && !!${f}?.querySelector('table') && !!${f}?.querySelector('math')`, 20_000));
+      check("정리표 랜딩 — 본문 표가 항목 수만큼", await c1.evaluate("document.querySelectorAll('#cheat-sheet tbody tr').length >= 20"));
+      await shot(c1, "landing-ko-cheatsheet.png");
+      await closePage(c1);
+
+      const t1 = await openPage(`${base}/en/markdown-table/`, { fresh: true });
+      check("표 랜딩 — 견본(tables.md)이 편집 모드로", await until(t1.evaluate, `[...document.querySelectorAll('.tab .tname')].some(e => e.textContent === 'tables.md') && !document.querySelector('.split.reader') && !!${f}?.querySelector('table')`, 15_000));
+      check("표 생성기 — 칸이 그려진다(머리 3 + 본문 2×3)", await until(t1.evaluate, "document.querySelectorAll('#mdt-grid input[type=text]').length === 9", 5000));
+      await t1.evaluate(`(() => { const c = document.getElementById('mdt-cols'); c.value = '4'; c.dispatchEvent(new Event('change', { bubbles: true })); return true })()`);
+      check("표 생성기 — 열 수를 바꾸면 칸이 는다", await until(t1.evaluate, "document.querySelectorAll('#mdt-grid input[type=text]').length === 12", 3000));
+      await t1.evaluate(`(() => { const i = document.querySelector('#mdt-grid input[data-r="-1"][data-c="3"]'); i.focus(); return true })()`);
+      await t1.send("Input.insertText", { text: "Note|x" });
+      check("표 생성기 — 입력이 마크다운에 바로(| 는 \\| 로)", await until(t1.evaluate, "document.getElementById('mdt-out').value.split('\\n')[0].includes('Note\\\\|x')", 3000), await t1.evaluate("document.getElementById('mdt-out').value"));
+      await t1.evaluate(`(() => { const s = document.querySelector('#mdt-grid select[data-align="3"]'); s.value = 'right'; s.dispatchEvent(new Event('change', { bubbles: true })); return true })()`);
+      check("표 생성기 — 정렬을 바꾸면 구분 줄이 ---: 로", await until(t1.evaluate, "/-: \\|$/.test(document.getElementById('mdt-out').value.split('\\n')[1])", 3000));
+      await t1.evaluate(`(() => { document.querySelector('.mdt-paste').open = true; const p = document.getElementById('mdt-paste'); p.value = 'a\\tb\\n1\\t2\\n3\\t4\\n5\\t6'; document.getElementById('mdt-import').click(); return true })()`);
+      check("표 생성기 — 스프레드시트 붙여넣기로 채운다(2열 × 본문 3행)", await until(t1.evaluate, "document.querySelectorAll('#mdt-grid input[type=text]').length === 8 && document.getElementById('mdt-rows').value === '3' && document.getElementById('mdt-out').value.startsWith('| a ')", 3000), await t1.evaluate("document.getElementById('mdt-out').value"));
+      await t1.evaluate("window.__mark = 7; document.getElementById('mdt-open').click(); true");
+      check("표 생성기 — [편집기에서 열기] = 새 탭(table.md)에 그 표, 새로고침 없음", await until(t1.evaluate, `[...document.querySelectorAll('.tab .tname')].some(e => e.textContent === 'table.md') && window.__mark === 7 && ${f}?.querySelectorAll('table td').length === 6`, 8000));
+      await shot(t1, "landing-en-table.png");
+      await closePage(t1);
+
+      const t2 = await openPage(`${base}/ko/markdown-table/`, { fresh: true, width: 390, height: 844, mobile: true });
+      check("표 랜딩 모바일 390 — 생성기가 있어도 가로 넘침 없음", await until(t2.evaluate, "document.querySelectorAll('#mdt-grid input').length === 9 && document.documentElement.scrollWidth <= 390", 15_000), await t2.evaluate("document.documentElement.scrollWidth"));
+      await closePage(t2);
+
+      const o1 = await openPage(`${base}/ko/open-md-file/`, { fresh: true });
+      check("md 열기 랜딩 — 리딩 모드 견본 · Store 링크 · 방법 목록", await until(o1.evaluate, "!!document.querySelector('.split.reader') && document.querySelectorAll('#how-to-open li').length === 4 && !!document.querySelector('#how-to-open a[href*=\"apps.microsoft.com\"]')", 15_000));
+      await closePage(o1);
     }
 
     // 리딩 모드 · 열기 · 언어 전환(편집 보존) — 메인 탭
