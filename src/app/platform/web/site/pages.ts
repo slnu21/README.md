@@ -4,7 +4,7 @@
 //   <lang>/<slug>/index.html  앱 + 그 아래 보이는 설명 본문 · hreflang/canonical · manifest
 //   index.html                루트 = 언어 고르기(lang-redirect.js 가 자동 이동, 스크립트 없으면 링크)
 //   404.html · _headers · _redirects · sitemap.xml · robots.txt · manifest-<lang>.webmanifest · sw.js
-import { BRAND_NAME, BRAND_URL, AUTHOR, COPY, SITE_NAME, type GuideStep, type LangCopy } from "./copy";
+import { BRAND_NAME, BRAND_URL, AUTHOR, COPY, SITE_NAME, type FaqItem, type GuideStep, type LangCopy, type PageSection } from "./copy";
 import { CHEAT_GROUPS, CHEAT_SHEET } from "./cheatsheet";
 import { sampleTableModel, TABLE_LIMITS, toMarkdownTable } from "../table";
 import { DEFAULT_LANG, LANG_PREF_KEY, LANGS, ROUTES, normBase, routeById, routePath, type Lang, type RouteId } from "./routes";
@@ -236,8 +236,27 @@ function guideHtml(id: RouteId, lang: Lang): string {
   return "";
 }
 
-/** 공통 '지원하는 마크다운' 절을 뺄 페이지 — 정리표·표 페이지는 그 내용이 본문이다(같은 예시가 두 번 나오지 않게). */
-const NO_SYNTAX_SECTION: readonly RouteId[] = ["markdown-cheat-sheet", "markdown-table"];
+/** 랜딩마다 고유한 본문 절(copy 의 sections). */
+function sectionsHtml(sections: PageSection[]): string[] {
+  return sections.map(
+    (s) =>
+      `<section><h2>${esc(s.title)}</h2>${(s.paras ?? []).map(para).join("")}${
+        s.list ? `<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""
+      }${s.steps ? stepList(s.steps) : ""}${s.code ? `<pre><code>${esc(s.code)}</code></pre>` : ""}</section>`,
+  );
+}
+
+/** 자주 묻는 질문 — 질문은 h3, 답은 단락(보이는 본문). */
+function faqHtml(c: LangCopy, faq: FaqItem[]): string[] {
+  if (!faq.length) return [];
+  const items = faq.map((f) => `<h3>${esc(f.q)}</h3>${para(f.a)}`).join("");
+  return [`<section id="faq" class="wi-faq"><h2>${esc(c.faqTitle)}</h2>${items}</section>`];
+}
+
+/** 공통 안내 절(사용법·지원 문법·링크 공유)은 앱 첫 화면에만 둔다. 모든 랜딩에 같은 본문이 실리면 페이지 대부분이
+ *  같아져 Google 이 랜딩들을 "크롤링됨 – 현재 색인이 생성되지 않음"으로 뺀다(2026-11-24 실측 — 데브로그 12-02 (01)).
+ *  다른 랜딩은 고유 본문 + FAQ, 공통으로는 짧은 개인정보·데스크톱 절과 링크만 남는다. */
+export const COMMON_GUIDE_ROUTES: readonly RouteId[] = ["app"];
 
 /** 앱 아래의 설명 본문 — 보이는 정적 DOM(검색엔진·게시자 콘텐츠). 첫 화면에는 앱만 있고, 이것은 스크롤하면 나온다. */
 export function introHtml(id: RouteId, lang: Lang, base = "/"): string {
@@ -257,9 +276,15 @@ export function introHtml(id: RouteId, lang: Lang, base = "/"): string {
     `<header class="wi-head"><p class="wi-kicker">${esc(SITE_NAME)} · ${esc(BRAND_NAME)}</p><h1>${esc(r.h1)}</h1><p class="wi-desc">${esc(r.description)}</p></header>`,
     `<section class="wi-lead">${r.lead.map(para).join("")}</section>`,
     ...[guideHtml(id, lang)].filter(Boolean),
-    `<section><h2>${esc(c.howTitle)}</h2><ol>${c.how.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></section>`,
-    ...(NO_SYNTAX_SECTION.includes(id) ? [] : [`<section><h2>${esc(c.syntaxTitle)}</h2><p>${esc(c.syntaxLead)}</p><div class="wi-syntax">${syntax}</div></section>`]),
-    `<section><h2>${esc(c.shareTitle)}</h2>${c.share.map(para).join("")}</section>`,
+    ...sectionsHtml(r.sections),
+    ...(COMMON_GUIDE_ROUTES.includes(id)
+      ? [
+          `<section><h2>${esc(c.howTitle)}</h2><ol>${c.how.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></section>`,
+          `<section><h2>${esc(c.syntaxTitle)}</h2><p>${esc(c.syntaxLead)}</p><div class="wi-syntax">${syntax}</div></section>`,
+          `<section><h2>${esc(c.shareTitle)}</h2>${c.share.map(para).join("")}</section>`,
+        ]
+      : []),
+    ...faqHtml(c, r.faq),
     `<section><h2>${esc(c.privacyTitle)}</h2>${c.privacy.map(para).join("")}</section>`,
     `<section class="wi-desktop"><h2>${esc(c.desktopTitle)}</h2>${c.desktop.map(para).join("")}<p><a class="wi-cta" href="${STORE_URL}" rel="noopener">${esc(c.desktopCta)}</a></p></section>`,
     `<nav class="wi-nav" aria-label="${esc(c.pagesTitle)}"><h2>${esc(c.pagesTitle)}</h2><ul>${pages}</ul></nav>`,
