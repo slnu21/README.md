@@ -11,6 +11,23 @@ export interface RouteCopy {
   lead: string[];
   /** 다른 페이지에서 이 페이지를 가리키는 링크 이름. */
   nav: string;
+  /** 이 페이지만의 본문 절 — 랜딩끼리 본문이 거의 같으면 Google 이 "크롤링됨 – 현재 색인이 생성되지 않음"으로 뺀다(2026-12-02). */
+  sections: PageSection[];
+  /** 이 페이지 검색어에 맞는 자주 묻는 질문(보이는 본문). */
+  faq: FaqItem[];
+}
+
+export interface PageSection {
+  title: string;
+  paras?: string[];
+  list?: string[];
+  steps?: GuideStep[];
+  code?: string;
+}
+
+export interface FaqItem {
+  q: string;
+  a: string;
 }
 
 export interface SyntaxItem {
@@ -78,6 +95,7 @@ export interface LangCopy {
   desktop: string[];
   desktopCta: string;
   guide: GuideCopy;
+  faqTitle: string;
   pagesTitle: string;
   langTitle: string;
   footer: string;
@@ -110,6 +128,21 @@ export const COPY: Record<Lang, LangCopy> = {
           "It is the free web edition of README.md, a Markdown reader for Windows: one file at a time, nothing to install, no account.",
         ],
         nav: "Markdown editor",
+        sections: [],
+        faq: [
+          {
+            "q": "Is my file uploaded anywhere?",
+            "a": "No. Your browser reads the file and writes it back; there is no account and no server-side storage, and the document's text is never sent."
+          },
+          {
+            "q": "Where does Ctrl+S save?",
+            "a": "In Chrome and Edge, back into the file you opened — the browser asks for permission the first time. Firefox and Safari cannot write to a file on disk, so they download a copy instead."
+          },
+          {
+            "q": "Does it work without an internet connection?",
+            "a": "Yes. Once the page has loaded it is kept for offline use, and installing it from the address bar makes it open like a desktop app."
+          }
+        ],
       },
       "markdown-viewer": {
         title: "Markdown Viewer Online — Open .md Files Instantly | README.md",
@@ -121,6 +154,38 @@ export const COPY: Record<Lang, LangCopy> = {
           "Need to fix a typo? Turn reading mode off from the toolbar and the editor comes back next to the preview; nothing reloads.",
         ],
         nav: "Markdown viewer",
+        sections: [
+          {
+            "title": "What the reading view shows",
+            "list": [
+              "Every heading in the sidebar table of contents — click one to jump there.",
+              "Tables, task lists, footnotes and definition lists, laid out rather than shown as symbols.",
+              "Mermaid diagrams drawn as pictures and formulas typeset with KaTeX.",
+              "Code blocks with syntax highlighting for the language named on the fence.",
+              "Several documents at once, each in its own tab."
+            ]
+          },
+          {
+            "title": "When a viewer is the right tool",
+            "paras": [
+              "Use it for files you want to read rather than write: a README or design document someone sent you, notes exported from Obsidian or Notion, an answer an AI assistant saved as .md. Opening a document from a link leaves nothing behind in your Downloads folder."
+            ]
+          }
+        ],
+        faq: [
+          {
+            "q": "Can I read a .md file from a link without downloading it?",
+            "a": "Yes. Add ?url= and the file's address to this page's address. GitHub page links are turned into the raw file automatically."
+          },
+          {
+            "q": "Does viewing change my file?",
+            "a": "No. The file only changes if you turn reading mode off, edit the text and save with Ctrl+S."
+          },
+          {
+            "q": "Can I keep a copy as PDF?",
+            "a": "Yes. Export as PDF prints the rendered page, diagrams and math included; Export as HTML saves it as one web page."
+          }
+        ],
       },
       "mermaid-preview": {
         title: "Mermaid Live Preview — Diagrams Inside Markdown | README.md",
@@ -132,6 +197,56 @@ export const COPY: Record<Lang, LangCopy> = {
           "Diagrams sit in the same document as your prose, so you can export the whole page to HTML or PDF, or share it as a link.",
         ],
         nav: "Mermaid preview",
+        sections: [
+          {
+            "title": "Diagram types you can write",
+            "list": [
+              "flowchart — steps and decisions; flowchart LR runs left to right, flowchart TD top to bottom.",
+              "sequenceDiagram — who sends what to whom, in order.",
+              "classDiagram — classes, fields and how they relate.",
+              "stateDiagram-v2 — states and the transitions between them.",
+              "erDiagram — tables, keys and relationships.",
+              "gantt — tasks as bars on a timeline.",
+              "pie — parts of a whole."
+            ]
+          },
+          {
+            "title": "Writing a Mermaid block",
+            "steps": [
+              {
+                "name": "Open a fence",
+                "text": "Start a line with three backticks followed by mermaid."
+              },
+              {
+                "name": "Name the diagram type",
+                "text": "The first line inside says what to draw: flowchart LR, sequenceDiagram, erDiagram…"
+              },
+              {
+                "name": "One line per item",
+                "text": "Write a node, an arrow or a message on each line: A --> B, or Alice->>Bob: Hello."
+              },
+              {
+                "name": "Close the fence",
+                "text": "End with three backticks. The diagram appears in the preview a moment after you stop typing."
+              }
+            ],
+            "code": "```mermaid\nsequenceDiagram\n  Alice->>Bob: Can you review this?\n  Bob-->>Alice: Looks good\n```"
+          }
+        ],
+        faq: [
+          {
+            "q": "Will GitHub show my diagram too?",
+            "a": "Yes. GitHub draws ```mermaid blocks in README files and issues, so a diagram you check here shows up there as well."
+          },
+          {
+            "q": "Why does my diagram show an error?",
+            "a": "Most often a label contains brackets, parentheses or other punctuation. Wrap the label in double quotes, for example A[\"Draft (v2)\"]. The error appears where the diagram would be, so the rest of the page keeps rendering."
+          },
+          {
+            "q": "Can I export the diagram?",
+            "a": "Export the page to HTML or PDF and the diagrams go with it, drawn the same way as in the preview."
+          }
+        ],
       },
       "readme-preview": {
         title: "README Preview — Check README.md Before You Push | README.md",
@@ -143,6 +258,50 @@ export const COPY: Record<Lang, LangCopy> = {
           "Tables, task lists, footnotes, code blocks and diagrams render the way readers will see them, so you can fix the layout before the commit.",
         ],
         nav: "README preview",
+        sections: [
+          {
+            "title": "What a README usually covers",
+            "list": [
+              "The project's name and one sentence on what it does.",
+              "A screenshot or a short demo.",
+              "How to install it.",
+              "How to use it, with a small example.",
+              "How to report a problem or contribute.",
+              "The license."
+            ]
+          },
+          {
+            "title": "Opening a README from GitHub",
+            "steps": [
+              {
+                "name": "Copy the address",
+                "text": "Open the README on github.com and copy the address from the address bar — it looks like …/blob/main/README.md."
+              },
+              {
+                "name": "Add it to this page",
+                "text": "Put ?url= and that address after this page's address and press Enter."
+              },
+              {
+                "name": "Read it",
+                "text": "The link is turned into the raw file, and images with relative paths load from the same repository."
+              }
+            ]
+          }
+        ],
+        faq: [
+          {
+            "q": "Does it look exactly like GitHub?",
+            "a": "Close. Tables, task lists, footnotes, code and Mermaid follow the same GitHub Flavored Markdown. Things that depend on GitHub itself, such as #123 issue links and @mentions, stay as plain text, and fonts and spacing differ a little."
+          },
+          {
+            "q": "Can I preview a README from a private repository?",
+            "a": "Not from a link: the raw file needs your GitHub sign-in, which this page does not have. Download the file and drop it here, or paste its text into the editor."
+          },
+          {
+            "q": "Why are some images missing?",
+            "a": "When you open a README from a link, relative image paths load from the same repository. When you open a file from your computer, relative images are not shown yet; images with a full https:// address work either way."
+          }
+        ],
       },
       "open-md-file": {
         title: "How to Open .md Files on Windows — Free, No Install | README.md",
@@ -154,6 +313,17 @@ export const COPY: Record<Lang, LangCopy> = {
           "Drag the .md file from File Explorer onto this page, or press Open file. Nothing is uploaded; your browser reads the file. Below are the other ways, including making .md files open with a double-click.",
         ],
         nav: "Open .md files on Windows",
+        sections: [],
+        faq: [
+          {
+            "q": "Where do .md files come from?",
+            "a": "README files in code projects, notes from Obsidian and other Markdown note apps, exports from Notion, and answers saved by AI tools. They are all the same kind of plain text."
+          },
+          {
+            "q": "Can I turn an .md file into PDF or Word?",
+            "a": "For PDF, open it here and choose Export as PDF. For Word, use Copy as HTML and paste into Word: headings, lists and tables keep their formatting."
+          }
+        ],
       },
       "markdown-cheat-sheet": {
         title: "Markdown Cheat Sheet — Syntax Quick Reference | README.md",
@@ -165,6 +335,17 @@ export const COPY: Record<Lang, LangCopy> = {
           "The table lists only what this viewer actually renders: CommonMark, GitHub's extensions (tables, task lists, strikethrough, autolinks, footnotes) and a few extras such as math and diagrams.",
         ],
         nav: "Markdown cheat sheet",
+        sections: [],
+        faq: [
+          {
+            "q": "Why doesn't a single line break show up?",
+            "a": "In Markdown, lines next to each other join into one paragraph. Leave a blank line to start a new paragraph; for a line break inside a paragraph, end the line with two spaces or a backslash, or write <br>."
+          },
+          {
+            "q": "Is this the same Markdown GitHub uses?",
+            "a": "The core is: CommonMark plus GitHub's tables, task lists, strikethrough, autolinks and footnotes, and GitHub also draws $math$ and Mermaid. ==highlight==, ^superscript^ and ::: containers are extras that GitHub shows as plain text."
+          }
+        ],
       },
       "markdown-table": {
         title: "Markdown Table Generator — Make Tables Online | README.md",
@@ -176,6 +357,17 @@ export const COPY: Record<Lang, LangCopy> = {
           "The editor already holds a sample with aligned columns, formatting inside cells and an escaped pipe, so you can also learn the syntax by editing it.",
         ],
         nav: "Markdown table generator",
+        sections: [],
+        faq: [
+          {
+            "q": "Can I turn an Excel range into a Markdown table?",
+            "a": "Yes. Copy the cells in Excel or Google Sheets, open Paste from a spreadsheet or CSV above, paste and press Fill the table. The first line becomes the header."
+          },
+          {
+            "q": "Why doesn't my table render?",
+            "a": "Check the separator row under the header (| --- | --- |) — without it the lines stay as text. Also leave a blank line between the table and the paragraph above it."
+          }
+        ],
       },
     },
     howTitle: "How to use",
@@ -257,6 +449,7 @@ export const COPY: Record<Lang, LangCopy> = {
         "Leave a blank line before the table when it follows a paragraph.",
       ],
     },
+    faqTitle: "Questions",
     pagesTitle: "More tools on this site",
     langTitle: "Language",
     footer: "Runs entirely in your browser · documents stay on this device",
@@ -280,6 +473,21 @@ export const COPY: Record<Lang, LangCopy> = {
           "Windows 마크다운 리더 README.md 의 무료 웹판입니다 — 파일 하나씩, 설치·가입 없이.",
         ],
         nav: "마크다운 에디터",
+        sections: [],
+        faq: [
+          {
+            "q": "파일이 어딘가로 올라가나요?",
+            "a": "아니요. 브라우저가 파일을 읽고 다시 씁니다. 계정도 서버 저장소도 없고, 문서 내용은 어디로도 보내지 않습니다."
+          },
+          {
+            "q": "Ctrl+S 는 어디에 저장하나요?",
+            "a": "Chrome·Edge 에서는 연 파일 그 자리에 저장합니다 — 처음 한 번 브라우저가 권한을 묻습니다. Firefox·Safari 는 디스크의 파일에 쓸 수 없어서 사본을 내려받습니다."
+          },
+          {
+            "q": "인터넷 없이도 되나요?",
+            "a": "네. 한 번 열린 페이지는 오프라인용으로 보관되고, 주소창에서 앱으로 설치하면 데스크톱 앱처럼 열립니다."
+          }
+        ],
       },
       "markdown-viewer": {
         title: "마크다운 뷰어 온라인 — .md 파일 바로 열기 | README.md",
@@ -291,6 +499,38 @@ export const COPY: Record<Lang, LangCopy> = {
           "오타를 고치고 싶으면 툴바에서 리딩 모드를 끄세요. 편집기가 미리보기 옆에 돌아오고, 페이지는 새로고침되지 않습니다.",
         ],
         nav: "마크다운 뷰어",
+        sections: [
+          {
+            "title": "읽기 화면에서 보이는 것",
+            "list": [
+              "모든 헤딩이 사이드바 목차에 — 누르면 그 자리로 갑니다.",
+              "표·체크리스트·각주·정의 목록이 기호가 아니라 모양을 갖춰 보입니다.",
+              "Mermaid 다이어그램은 그림으로, 수식은 KaTeX 로 조판됩니다.",
+              "코드 블록은 펜스에 적은 언어대로 문법 강조됩니다.",
+              "여러 문서를 탭으로 한꺼번에 열어 둘 수 있습니다."
+            ]
+          },
+          {
+            "title": "뷰어가 맞는 때",
+            "paras": [
+              "고칠 문서보다 읽을 문서에 쓰세요: 누군가 보내 준 README·설계 문서, Obsidian·Notion 에서 내보낸 노트, AI 도우미가 .md 로 저장해 준 답변. 링크로 열면 다운로드 폴더에 파일이 쌓이지 않습니다."
+            ]
+          }
+        ],
+        faq: [
+          {
+            "q": "링크로 받은 .md 파일을 내려받지 않고 볼 수 있나요?",
+            "a": "네. 이 페이지 주소 뒤에 ?url= 과 파일 주소를 붙이세요. GitHub 페이지 링크는 원문(raw) 파일 주소로 자동으로 바뀝니다."
+          },
+          {
+            "q": "보기만 해도 파일이 바뀌나요?",
+            "a": "아니요. 리딩 모드를 끄고 글을 고친 뒤 Ctrl+S 로 저장할 때만 파일이 바뀝니다."
+          },
+          {
+            "q": "PDF 로 남길 수 있나요?",
+            "a": "네. [PDF로 내보내기]는 다이어그램·수식까지 그려진 페이지를 인쇄하고, [HTML로 내보내기]는 웹 페이지 한 장으로 저장합니다."
+          }
+        ],
       },
       "mermaid-preview": {
         title: "Mermaid 실시간 미리보기 — 마크다운 속 다이어그램 | README.md",
@@ -302,6 +542,56 @@ export const COPY: Record<Lang, LangCopy> = {
           "다이어그램이 글과 같은 문서 안에 있으니 페이지 전체를 HTML·PDF 로 내보내거나 링크로 공유할 수 있습니다.",
         ],
         nav: "Mermaid 미리보기",
+        sections: [
+          {
+            "title": "쓸 수 있는 다이어그램",
+            "list": [
+              "flowchart — 단계와 분기. flowchart LR 은 왼쪽에서 오른쪽, flowchart TD 는 위에서 아래.",
+              "sequenceDiagram — 누가 누구에게 무엇을 보내는지, 순서대로.",
+              "classDiagram — 클래스·필드와 그 관계.",
+              "stateDiagram-v2 — 상태와 상태 사이의 전이.",
+              "erDiagram — 테이블·키·관계.",
+              "gantt — 일정 막대.",
+              "pie — 전체에서 각 부분의 비율."
+            ]
+          },
+          {
+            "title": "Mermaid 블록 쓰는 법",
+            "steps": [
+              {
+                "name": "펜스 열기",
+                "text": "백틱 세 개와 mermaid 로 줄을 시작합니다."
+              },
+              {
+                "name": "종류 적기",
+                "text": "안쪽 첫 줄에 무엇을 그릴지 적습니다: flowchart LR, sequenceDiagram, erDiagram…"
+              },
+              {
+                "name": "한 줄에 하나씩",
+                "text": "줄마다 노드·화살표·메시지를 하나씩 씁니다: A --> B, 또는 Alice->>Bob: 안녕."
+              },
+              {
+                "name": "펜스 닫기",
+                "text": "백틱 세 개로 끝냅니다. 입력을 멈추면 곧 미리보기에 그림이 나타납니다."
+              }
+            ],
+            "code": "```mermaid\nsequenceDiagram\n  기획->>개발: 검토해 줄래요?\n  개발-->>기획: 좋아요\n```"
+          }
+        ],
+        faq: [
+          {
+            "q": "GitHub 에서도 다이어그램이 보이나요?",
+            "a": "네. GitHub 는 README 파일과 이슈의 ```mermaid 블록을 그림으로 그립니다. 여기서 확인한 다이어그램이 그대로 보입니다."
+          },
+          {
+            "q": "다이어그램에 오류가 나요.",
+            "a": "대개 라벨에 대괄호·괄호 같은 기호가 들어간 경우입니다. 라벨을 큰따옴표로 감싸세요 — 예: A[\"초안 (v2)\"]. 오류는 그림 자리에만 나오고 나머지 페이지는 그대로 그려집니다."
+          },
+          {
+            "q": "다이어그램을 내보낼 수 있나요?",
+            "a": "페이지를 HTML·PDF 로 내보내면 다이어그램도 미리보기와 같은 모양으로 함께 들어갑니다."
+          }
+        ],
       },
       "readme-preview": {
         title: "README 미리보기 — 푸시 전에 README.md 확인 | README.md",
@@ -313,6 +603,50 @@ export const COPY: Record<Lang, LangCopy> = {
           "표·체크리스트·각주·코드 블록·다이어그램이 읽는 사람이 볼 모양 그대로 그려지니, 커밋 전에 배치를 고칠 수 있습니다.",
         ],
         nav: "README 미리보기",
+        sections: [
+          {
+            "title": "README 에 보통 들어가는 것",
+            "list": [
+              "프로젝트 이름과 무엇을 하는지 한 문장.",
+              "스크린샷이나 짧은 시연.",
+              "설치 방법.",
+              "사용법과 작은 예시.",
+              "문제 신고·기여 방법.",
+              "라이선스."
+            ]
+          },
+          {
+            "title": "GitHub 의 README 를 여는 법",
+            "steps": [
+              {
+                "name": "주소 복사",
+                "text": "github.com 에서 README 를 열고 주소창의 주소를 복사합니다 — …/blob/main/README.md 모양입니다."
+              },
+              {
+                "name": "이 페이지에 붙이기",
+                "text": "이 페이지 주소 뒤에 ?url= 과 그 주소를 붙이고 Enter 를 누릅니다."
+              },
+              {
+                "name": "읽기",
+                "text": "링크는 원문(raw) 파일로 바뀌고, 상대경로 이미지는 같은 저장소에서 불러옵니다."
+              }
+            ]
+          }
+        ],
+        faq: [
+          {
+            "q": "GitHub 와 똑같이 보이나요?",
+            "a": "거의 같습니다. 표·체크리스트·각주·코드·Mermaid 는 같은 GitHub Flavored Markdown 을 따릅니다. #123 이슈 링크나 @멘션처럼 GitHub 에 묶인 것은 글자 그대로 보이고, 글꼴과 간격은 조금 다릅니다."
+          },
+          {
+            "q": "비공개 저장소의 README 도 미리 볼 수 있나요?",
+            "a": "링크로는 안 됩니다 — 원문 파일을 받으려면 GitHub 로그인이 필요한데 이 페이지에는 그것이 없습니다. 파일을 내려받아 끌어다 놓거나 내용을 편집기에 붙여넣으세요."
+          },
+          {
+            "q": "이미지가 안 보여요.",
+            "a": "링크로 연 README 는 상대경로 이미지를 같은 저장소에서 불러옵니다. 내 컴퓨터의 파일로 열었을 때는 아직 상대경로 이미지가 보이지 않습니다. https:// 로 시작하는 전체 주소 이미지는 어느 쪽이든 보입니다."
+          }
+        ],
       },
       "open-md-file": {
         title: "md 파일 열기 — 윈도우에서 .md 파일 여는 법 | README.md",
@@ -324,6 +658,17 @@ export const COPY: Record<Lang, LangCopy> = {
           "파일 탐색기에서 .md 파일을 이 페이지로 끌어다 놓거나 [파일 열기]를 누르세요. 업로드는 없고, 브라우저가 파일을 직접 읽습니다. 아래에 다른 방법과 두 번 클릭으로 열리게 하는 법을 정리했습니다.",
         ],
         nav: "md 파일 열기(윈도우)",
+        sections: [],
+        faq: [
+          {
+            "q": "md 파일은 어디서 생기나요?",
+            "a": "코드 프로젝트의 README, Obsidian 같은 마크다운 노트 앱의 노트, Notion 에서 내보낸 문서, AI 도구가 저장해 준 답변 등입니다. 모두 같은 평범한 텍스트입니다."
+          },
+          {
+            "q": "md 파일을 PDF 나 워드로 바꿀 수 있나요?",
+            "a": "PDF 는 여기서 열고 [PDF로 내보내기]를 고르세요. 워드는 [HTML 복사(클립보드)]를 누른 뒤 워드에 붙여넣으면 헤딩·목록·표 서식이 유지됩니다."
+          }
+        ],
       },
       "markdown-cheat-sheet": {
         title: "마크다운 문법 정리표 — 한 장으로 보는 치트시트 | README.md",
@@ -335,6 +680,17 @@ export const COPY: Record<Lang, LangCopy> = {
           "표에는 이 뷰어가 실제로 그리는 것만 실었습니다: CommonMark, GitHub 확장(표·체크리스트·취소선·자동 링크·각주), 그리고 수식·다이어그램 같은 몇 가지 확장.",
         ],
         nav: "마크다운 문법 정리표",
+        sections: [],
+        faq: [
+          {
+            "q": "줄을 한 번 바꿨는데 줄바꿈이 안 돼요.",
+            "a": "마크다운에서는 붙어 있는 줄이 한 문단으로 이어집니다. 새 문단은 빈 줄 하나를 두고, 문단 안에서 줄만 바꾸려면 줄 끝에 공백 두 칸이나 역슬래시(\\)를 두거나 <br> 을 쓰세요."
+          },
+          {
+            "q": "GitHub 의 마크다운과 같은가요?",
+            "a": "핵심은 같습니다: CommonMark 에 GitHub 의 표·체크리스트·취소선·자동 링크·각주, 그리고 GitHub 도 $수식$ 과 Mermaid 를 그립니다. ==형광펜==, ^위 첨자^, ::: 컨테이너는 이 뷰어의 확장이라 GitHub 에서는 글자로 보입니다."
+          }
+        ],
       },
       "markdown-table": {
         title: "마크다운 표 만들기 — 표 생성기와 정렬 문법 | README.md",
@@ -346,6 +702,17 @@ export const COPY: Record<Lang, LangCopy> = {
           "편집기에는 정렬한 열·칸 안의 서식·이스케이프한 세로줄이 든 견본이 열려 있어, 고쳐 보며 문법을 익힐 수도 있습니다.",
         ],
         nav: "마크다운 표 만들기",
+        sections: [],
+        faq: [
+          {
+            "q": "엑셀 범위를 마크다운 표로 바꿀 수 있나요?",
+            "a": "네. 엑셀·구글 시트에서 칸을 복사하고, 위의 [스프레드시트·CSV 에서 붙여넣기]를 열어 붙여넣은 뒤 [표에 채우기]를 누르세요. 첫 줄이 머리 행이 됩니다."
+          },
+          {
+            "q": "표가 표로 안 보여요.",
+            "a": "머리 행 아래 구분 행(| --- | --- |)이 있는지 보세요 — 없으면 글자로 남습니다. 표 바로 위 문단과의 사이에도 빈 줄을 두세요."
+          }
+        ],
       },
     },
     howTitle: "사용법",
@@ -427,6 +794,7 @@ export const COPY: Record<Lang, LangCopy> = {
         "문단 바로 뒤에 표를 쓸 때는 사이에 빈 줄을 두세요.",
       ],
     },
+    faqTitle: "자주 묻는 질문",
     pagesTitle: "이 사이트의 다른 도구",
     langTitle: "언어",
     footer: "모든 처리가 브라우저 안에서 · 문서는 이 기기에 남습니다",

@@ -319,13 +319,14 @@ describe("전 페이지 메타데이터 — 생성된 HTML 기준", () => {
 });
 
 describe("검색어 페이지 본문", () => {
-  it("md 파일 열기 — 방법 목록 + Store(네이티브) 링크 · 공통 문법 절은 남는다", () => {
+  it("md 파일 열기 — 방법 목록 + Store(네이티브) 링크 · 공통 안내 절은 앱 첫 화면에만", () => {
     for (const l of LANGS) {
       const intro = introHtml("open-md-file", l);
       expect(intro).toContain('id="how-to-open"');
       expect(intro.match(/apps\.microsoft\.com\/detail\/9N9QMXQPND3H/g)!.length).toBeGreaterThanOrEqual(2);
       for (const st of COPY[l].guide.openSteps) expect(intro).toContain(st.name);
-      expect(intro).toContain(COPY[l].syntaxTitle);
+      expect(intro).not.toContain(`<h2>${COPY[l].syntaxTitle}</h2>`);
+      expect(introHtml("app", l)).toContain(`<h2>${COPY[l].syntaxTitle}</h2>`);
     }
   });
 
@@ -365,6 +366,58 @@ describe("검색어 페이지 본문", () => {
       const c = sampleDoc("cheatsheet", l);
       expect(c.text).toContain(COPY[l].routes["markdown-cheat-sheet"].h1);
       expect(md.render(c.text)).toContain("<table");
+    }
+  });
+});
+
+// 랜딩 본문 고유성 — 2026-11-24 md 랜딩들이 "크롤링됨 – 현재 색인이 생성되지 않음"으로 빠졌다. 제목·첫 단락만 다르고
+// 본문 59줄 중 53줄이 같았다(데브로그 12-02 (01)). 페이지끼리 겹치는 본문 글자 비율로 다시 그렇게 되는 것을 막는다.
+/** 보이는 본문 덩어리(태그 사이 글) — 짧은 라벨(링크 이름 등)은 뺀다. */
+function textBlocks(html: string): string[] {
+  return html
+    .replace(/<pre>[\s\S]*?<\/pre>/g, " ")
+    .split(/<[^>]+>/)
+    .map((x) => x.replace(/\s+/g, " ").trim())
+    .filter((x) => x.length >= 30);
+}
+/** a 의 본문 중 b 에도 똑같이 있는 덩어리의 글자 비율. */
+function sharedRatio(a: string[], b: string[]): number {
+  const inB = new Set(b);
+  const total = a.reduce((n, x) => n + x.length, 0);
+  const shared = a.filter((x) => inB.has(x)).reduce((n, x) => n + x.length, 0);
+  return total ? shared / total : 0;
+}
+
+describe("랜딩 본문 고유성(색인)", () => {
+  const MAX_SHARED = 0.4;
+  for (const l of LANGS) {
+    it(`${l}: 어느 두 랜딩도 본문의 ${MAX_SHARED * 100}% 이상을 공유하지 않는다`, () => {
+      const blocks = Object.fromEntries(ROUTES.map((r) => [r.id, textBlocks(introHtml(r.id, l))]));
+      const worst: string[] = [];
+      for (const a of ROUTES)
+        for (const b of ROUTES) {
+          if (a.id === b.id) continue;
+          const ratio = sharedRatio(blocks[a.id], blocks[b.id]);
+          if (ratio >= MAX_SHARED) worst.push(`${a.id}↔${b.id} ${(ratio * 100).toFixed(0)}%`);
+        }
+      expect(worst).toEqual([]);
+    });
+    it(`${l}: 모든 랜딩에 FAQ 가 있고, 질문은 사이트 안에서 고유`, () => {
+      const qs = ROUTES.flatMap((r) => COPY[l].routes[r.id].faq.map((f) => f.q));
+      expect(new Set(qs).size).toBe(qs.length);
+      for (const r of ROUTES) {
+        expect(COPY[l].routes[r.id].faq.length).toBeGreaterThanOrEqual(2);
+        expect(introHtml(r.id, l)).toContain('id="faq"');
+      }
+    });
+  }
+  it("ko/en 은 같은 구성(랜딩마다 절·FAQ 수)", () => {
+    for (const r of ROUTES) {
+      const [ko, en] = [COPY.ko.routes[r.id], COPY.en.routes[r.id]];
+      expect(ko.faq.length).toBe(en.faq.length);
+      expect(ko.sections.map((s) => [s.list?.length, s.steps?.length, s.paras?.length, !!s.code])).toEqual(
+        en.sections.map((s) => [s.list?.length, s.steps?.length, s.paras?.length, !!s.code]),
+      );
     }
   });
 });
